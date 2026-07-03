@@ -7,6 +7,12 @@ export const routing = defineRouting({
     locales: ["en", "es", "pt", "pl", "de", "fr", "uk", "it"],
     defaultLocale: "en",
     localePrefix: "as-needed",
+    // Do NOT auto-redirect based on the Accept-Language header / cookie. Google
+    // discourages automatic language redirects: they can bounce crawlers off the
+    // canonical "/" (e.g. a de-DE crawl of "/" 307-ing to "/de"), producing
+    // "Page with redirect" exclusions and muddling hreflang. Every locale URL
+    // stays directly reachable with a 200; users switch via the language picker.
+    localeDetection: false,
 });
 
 export type Locale = (typeof routing.locales)[number];
