@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import StatusPaletteExample from "@/app/components/StatusPaletteExample";
 import { Markdown } from "@/app/components/Markdown";
 import { BLOG_POSTS, readingTimeMinutes } from "@/app/lib/blog";
 import { getBlogPost } from "@/app/lib/localizedContent";
@@ -116,6 +117,7 @@ export default async function BlogPost({ params }: { params: Promise<{ locale: s
 
             <article className="px-6 sm:px-10 lg:px-16 pt-12 lg:pt-16 max-w-3xl mx-auto w-full">
                 <Markdown body={post.body} />
+                {locale === "en" && slug === "color-blind-friendly-palettes" && <StatusPaletteExample />}
 
                 {post.faq.length > 0 && (
                     <section className="mt-16" aria-label={t("faqHeading")}>

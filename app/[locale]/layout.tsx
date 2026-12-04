@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Script from "next/script";
 import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
@@ -73,37 +72,6 @@ export default async function LocaleLayout({
     return (
         <html lang={locale} className={inter.className}>
             <body>
-                {/* Google Consent Mode v2 + Google Tag Manager. Consent defaults are set FIRST
-                    (non-essential storage denied) so no ad-personalization data is processed
-                    before the published Google CMP ("Privacy & messaging") message records a
-                    choice. Runs before the page is interactive and before the AdSense loader. */}
-                <Script
-                    id="consent-and-gtm"
-                    strategy="beforeInteractive"
-                    dangerouslySetInnerHTML={{
-                        __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
-gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});
-gtag('set','ads_data_redaction',true);
-gtag('set','url_passthrough',true);
-(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TCGB8Z42');`,
-                    }}
-                />
-                {/* Google AdSense loader — ad serving is gated by the CMP / Consent Mode above. */}
-                <Script
-                    id="adsbygoogle-loader"
-                    async
-                    strategy="afterInteractive"
-                    crossOrigin="anonymous"
-                    src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2980943706375055"
-                />
-                <noscript>
-                    <iframe
-                        src="https://www.googletagmanager.com/ns.html?id=GTM-TCGB8Z42"
-                        height="0"
-                        width="0"
-                        style={{ display: "none", visibility: "hidden" }}
-                    ></iframe>
-                </noscript>
                 <script
                     type="application/ld+json"
                     dangerouslySetInnerHTML={{
