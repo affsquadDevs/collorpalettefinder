@@ -14,7 +14,10 @@ const SITE_URLS = [
     `https://${HOST}/terms-of-service`,
 ];
 
-export async function GET() {
+export async function GET(request: Request) {
+    if (process.env.VERCEL_ENV !== "production" || new URL(request.url).hostname !== HOST) {
+        return new NextResponse(null, { status: 404 });
+    }
     try {
         const response = await fetch("https://api.indexnow.org/indexnow", {
             method: "POST",

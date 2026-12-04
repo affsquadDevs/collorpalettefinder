@@ -108,7 +108,7 @@ export function makeColorInfo(hex: string): ColorInfo {
 export function relativeLuminance(r: number, g: number, b: number): number {
     const toLinear = (v: number) => {
         v /= 255;
-        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
     };
     return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
 }
@@ -120,7 +120,11 @@ export function contrastRatio(hex1: string, hex2: string): number {
     const l2 = relativeLuminance(c2.r, c2.g, c2.b);
     const bright = Math.max(l1, l2);
     const dark = Math.min(l1, l2);
-    return Math.round(((bright + 0.05) / (dark + 0.05)) * 100) / 100;
+    return (bright + 0.05) / (dark + 0.05);
+}
+
+export function formatContrastRatio(ratio: number): string {
+    return `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
 }
 
 export function getTextColor(hex: string): string {
