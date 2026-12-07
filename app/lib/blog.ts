@@ -29,6 +29,31 @@ export type BlogPost = {
 
 export const BLOG_POSTS: BlogPost[] = [
     {
+        "slug": "button-color-contrast",
+        "title": "How to Check Button Color Contrast in Every State",
+        "description": "Test button labels, boundaries, and keyboard focus with a worked example for default, hover, and pressed colors.",
+        "metaTitle": "Button Color Contrast by State — colorPaletteFinder",
+        "metaDescription": "Check button color contrast for default, hover, pressed, and focus states. Follow a worked hex example for button text, boundaries, and keyboard focus.",
+        "keywords": [
+            "button color contrast",
+            "button hover contrast",
+            "button focus outline contrast"
+        ],
+        "date": "2026-12-07",
+        "category": "Accessibility",
+        "faq": [
+            {
+                "q": "Do default and hover button colors need 3:1 contrast with each other?",
+                "a": "WCAG non-text contrast compares the visual information needed to identify a control or state with its adjacent colors. Check the visible label against the fill and any required boundary against its surroundings in each state."
+            },
+            {
+                "q": "Which color do I compare with an offset focus outline?",
+                "a": "Use the actual adjacent colors. If an offset leaves the same card surface on both sides of the outline, compare the outline with that surface. Repeat the check on other surfaces where the button appears."
+            }
+        ],
+        "body": "A white “Book a table” label can be easy to read on a rust-colored button at rest, then fade when the hover fill switches to bright orange. To catch that before handoff, write down the colors that touch in each state. A single contrast result for the default button leaves the other states unchecked.\n\n## Check the label in every state\n\nOpen the [palette generator](/color-palette-generator) and find **WCAG Contrast Checker** below the wheel. Enter the six hex digits from each example in **Text color** and **Background color**. The checker measures one pair at a time, so keep the label in the first field and replace the fill in the second for each state.\n\nFor a 16 px regular-weight label, use the [WCAG 2.2 AA minimum of 4.5:1 for normal text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Use that target throughout this example.\n\n- **Default** — White `#FFFFFF` on rust `#9A4300` gives **6.61:1**. The label clears 4.5:1.\n- **First hover draft** — White on orange `#D77927` gives **3.16:1**. The label falls below 4.5:1.\n- **Revised hover** — White on deeper rust `#823600` gives **8.48:1**. The label clears 4.5:1 while keeping the warm palette.\n- **Pressed** — White on `#6F2B00` gives **10.39:1**. The label stays readable while the button is held down.\n- **Keyboard focus** — If focus changes only the outline, the label keeps the ratio of the fill currently in use. If focus also changes the fill, add that label-and-fill pair to the worksheet.\n\nRecord the actual foreground and background from the rendered state. If opacity or a translucent overlay changes either color, use the resulting colors over the real surface. For values near a threshold, compare the unrounded ratio as described in the [contrast ratio guide](/blog/wcag-contrast-ratios-explained).\n\n## Check the boundary on the surface where the button sits\n\nPlace the same button on a cream booking card, `#F6E9DA`. Suppose the filled shape is what readers use to identify it as a control. Check the fill against the card using the same two fields in the checker. Enter the fill in **Text color** and the card color in **Background color**, then read the ratio.\n\n- **Default fill against cream** — `#9A4300` against `#F6E9DA` gives **5.54:1**.\n- **First hover fill against cream** — `#D77927` against `#F6E9DA` gives **2.64:1**.\n- **Revised hover fill against cream** — `#823600` against `#F6E9DA` gives **7.10:1**.\n- **Pressed fill against cream** — `#6F2B00` against `#F6E9DA` gives **8.70:1**.\n\nThe [WCAG non-text contrast criterion](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) uses 3:1 against adjacent colors for visual information needed to identify a control or its state. In this example the first hover draft weakens both the label and the boundary. The revised hover fill addresses both. WCAG does not require the default and hover fills themselves to be 3:1 apart.\n\n## Test the focus outline wherever the button appears\n\nTry a teal outline, `#15646A`, with a gap that exposes the surrounding surface between the outline and button. On the cream card, the outline against cream measures **5.74:1**. The same outline against a white page measures **6.86:1**. If the outline touches the fill or crosses onto another surface, inspect those adjacent colors, too.\n\nUse Tab in the rendered page to verify that the outline clearly shows which control has keyboard focus. Move the pointer over the focused button as well and check that hover styling preserves the outline. The ratio measures the color pair. The browser check shows whether the focus cue is visible in context. [WCAG's Focus Visible criterion](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) explains the keyboard requirement.\n\nFor handoff, keep one line per state with the component, state, foreground or indicator, adjacent color, ratio, and target. Include the surface name so the check can be repeated after moving the button to a different card or page. When these colors are used across components, store them by role using [design system color tokens](/blog/design-system-color-tokens)."
+    },
+    {
         "slug": "understanding-color-harmony",
         "title": "Understanding Color Harmony in UI Design",
         "description": "A practitioner's guide to color harmony in UI design — how each color-wheel scheme works, real hex examples, dominant/secondary/accent roles, and the mistakes to avoid.",
