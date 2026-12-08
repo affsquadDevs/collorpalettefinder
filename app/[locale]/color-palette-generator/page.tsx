@@ -2,20 +2,22 @@
 
 import { useState, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { contrastExamples } from "@/app/lib/paletteExamples";
 import { Markdown } from "@/app/components/Markdown";
 import styles from "@/app/page.module.css";
 import {
     getTextColor,
     hexToHsl,
     hslToHex,
-    hexToRgb,
     contrastRatio,
+    formatContrastRatio,
     type PaletteRule,
     CURATED_PALETTES,
 } from "@/app/lib/colorUtils";
 import { copyToClipboard } from "@/app/lib/clipboard";
-import { makeDots, HARMONY_OFFSETS } from "@/app/components/ColorWheel";
+import { makeDots } from "@/app/components/ColorWheel";
 import type { WheelDot } from "@/app/components/ColorWheel";
 
 const ColorWheel = dynamic(() => import("@/app/components/ColorWheel"), { ssr: false });
@@ -49,6 +51,7 @@ function CopySwatch({ hex }: { hex: string }) {
 
 function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialBg: string }) {
     const t = useTranslations("tool");
+    const locale = useLocale();
     const [fg, setFg] = useState(initialFg);
     const [bg, setBg] = useState(initialBg);
     const [fgInput, setFgInput] = useState(initialFg.replace("#", ""));
@@ -78,16 +81,16 @@ function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialB
 
     const checks = [
         { label: t("contrastNormal"), size: 16, weight: 400, aa: ratio >= 4.5, aaa: ratio >= 7 },
-        { label: t("contrastLarge"), size: 22, weight: 700, aa: ratio >= 3, aaa: ratio >= 4.5 },
-        { label: t("contrastUiGraphics"), size: 14, weight: 600, aa: ratio >= 3, aaa: ratio >= 3 },
+        { label: t("contrastLarge"), size: 24, weight: 700, aa: ratio >= 3, aaa: ratio >= 4.5 },
+        { label: t("contrastUiGraphics"), size: 14, weight: 600, aa: ratio >= 3, aaa: false },
     ];
 
     return (
-        <section className={styles.contrastCard} aria-label={t("contrastTitle")}>
+        <section id="contrast-checker" className={`${styles.contrastCard} scroll-mt-24`} aria-labelledby="contrast-checker-title">
             <div className={styles.contrastHeader}>
-                <span className={styles.contrastTitle}>{t("contrastTitle")}</span>
-                <div className={styles.contrastRatio} style={{ color: overall.color }}>
-                    {ratio.toFixed(2)}:1
+                <h2 id="contrast-checker-title" className={styles.contrastTitle}>{t("contrastTitle")}</h2>
+                <div className={styles.contrastRatio} role="status" style={{ color: overall.color }}>
+                    {formatContrastRatio(ratio)}
                     <span className={styles.contrastLevel}>{overall.label}</span>
                 </div>
             </div>
@@ -142,9 +145,9 @@ function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialB
 
             <div className={styles.contrastPreviews}>
                 {checks.map((c) => (
-                    <div key={c.label} className={styles.contrastPreview} style={{ background: bg, color: fg }}>
+                    <div key={c.label} className={styles.contrastPreview}>
                         <span className={styles.contrastPreviewLabel}>{c.label}</span>
-                        <span className={styles.contrastPreviewText} style={{ fontSize: `${c.size}px`, fontWeight: c.weight }}>
+                        <span className={styles.contrastPreviewText} style={{ fontSize: `${c.size}px`, fontWeight: c.weight, background: bg, color: fg }}>
                             {t("contrastSample")}
                         </span>
                         <span style={{ fontSize: 11, fontWeight: 700 }}>
@@ -153,6 +156,40 @@ function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialB
                     </div>
                 ))}
             </div>
+
+            {locale === "en" && (
+                <section id="palette-examples" className="mt-5 scroll-mt-24 border-t border-gray-200 pt-4" aria-labelledby="palette-examples-title">
+                    <h3 id="palette-examples-title" className="mb-2 text-base font-bold">Worked palette and contrast examples</h3>
+                    <p className="mb-3 text-sm text-gray-700">
+                        For a dashboard, start with a pale canvas and navy body text. Reserve the blue fill and
+                        white label for the primary action. Use the status pairs with visible words or symbols.
+                        Select a pair below to load its colors into the checker.
+                    </p>
+                    <ul className="mb-3 flex flex-wrap gap-2">
+                        {contrastExamples.map(({ label, fg, bg }) => (
+                            <li key={label}>
+                                <button
+                                    type="button"
+                                    className="rounded border border-gray-300 bg-white px-2 py-1 text-left text-sm text-gray-900 hover:bg-gray-100"
+                                    onClick={() => { setColor("fg", fg); setColor("bg", bg); }}
+                                >
+                                    {label} <code className="block">{fg} on {bg} · {formatContrastRatio(contrastRatio(fg, bg))}</code>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mb-2 text-sm text-gray-700">
+                        Compare the two muted-text pairs on white. Darkening #777777 to #757575 moves the
+                        result from below 4.5:1 to above it. The checker rounds down for display and uses the
+                        full ratio to judge each threshold.
+                    </p>
+                    <ul className="space-y-1 text-sm">
+                        <li><Link href="/blog/wcag-contrast-ratios-explained" className="text-blue-700 underline">Understand WCAG contrast thresholds</Link></li>
+                        <li><Link href="/blog/color-blind-friendly-palettes#status-palette" className="text-blue-700 underline">See a status card with labels and symbols</Link></li>
+                        <li><Link href="/blog/how-to-choose-a-color-palette" className="text-blue-700 underline">Assign roles to colors in your palette</Link></li>
+                    </ul>
+                </section>
+            )}
         </section>
     );
 }
@@ -207,11 +244,11 @@ export default function ToolPage() {
         setActiveCurated(null);
     };
 
-    const activeRule = RULES.find((r) => r.rule === rule)!;
     const ruleLabel = (r: PaletteRule) => t(RULES.find((x) => x.rule === r)!.key);
 
     return (
         <div className={styles.root}>
+            <h1 className="px-6 pt-5 pb-3 text-center text-2xl font-bold text-gray-900">{t("metaTitle")}</h1>
             <header className={styles.topbar}>
                 <div className={styles.dropdownWrap} ref={dropRef}>
                     <div className={styles.dropdownGroup}>

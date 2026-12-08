@@ -156,6 +156,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
         </section>
 
+        {locale === "en" && (
+          <section className="mx-auto w-full max-w-4xl px-6 py-12">
+            <h2 className="mb-4 text-3xl font-bold">Build a palette you can use</h2>
+            <p className="mb-4 text-gray-700">
+              Try a dashboard palette with separate colors for the canvas, body text and primary action.
+              The generator also includes a before-and-after example for fixing low-contrast text.
+            </p>
+            <ul className="space-y-2">
+              <li><Link href="/color-palette-generator#palette-examples" className="text-blue-700 underline">See worked palette examples</Link></li>
+              <li><Link href="/color-palette-generator#contrast-checker" className="text-blue-700 underline">Check text and background contrast</Link></li>
+              <li><Link href="/blog/color-blind-friendly-palettes#status-palette" className="text-blue-700 underline">Design status labels for color vision differences</Link></li>
+              <li><Link href="/blog/how-to-choose-a-color-palette" className="text-blue-700 underline">Read the step-by-step palette guide</Link></li>
+            </ul>
+          </section>
+        )}
+
         {/* FAQ */}
         <section className="flex justify-center items-center px-6 sm:px-10 lg:px-16 py-12 bg-white">
           <div className="w-[90%] max-w-4xl mx-auto text-center">

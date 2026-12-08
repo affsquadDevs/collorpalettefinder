@@ -3,7 +3,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Markdown } from "@/app/components/Markdown";
 import { altLanguages, canonicalFor } from "@/app/lib/hreflang";
 
-const LAST_UPDATED = "2026-06-01";
+const LAST_UPDATED = "2026-12-04";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
     const { locale } = await params;
