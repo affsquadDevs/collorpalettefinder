@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale, getMessages, getTranslations } from "next-intl/server";
+import AnalyticsConsent from "@/app/components/AnalyticsConsent";
 import Navbar from "@/app/components/Navbar";
 import Footer from "@/app/components/Footer";
 import { routing } from "@/i18n/routing";
@@ -68,6 +69,7 @@ export default async function LocaleLayout({
     }
     setRequestLocale(locale);
     const messages = await getMessages();
+    const analytics = await getTranslations("analyticsConsent");
 
     return (
         <html lang={locale} className={inter.className}>
@@ -102,6 +104,10 @@ export default async function LocaleLayout({
                     <Navbar />
                     {children}
                     <Footer />
+                    <AnalyticsConsent copy={{
+                        title: analytics("title"), description: analytics("description"),
+                        allow: analytics("allow"), deny: analytics("deny"), settings: analytics("settings"),
+                    }} />
                 </NextIntlClientProvider>
             </body>
         </html>
