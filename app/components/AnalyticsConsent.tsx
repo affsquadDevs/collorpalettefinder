@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 
 const HOST = "colorpalettefinder.com";
 const KEY = "cpf-analytics-consent-v1";
@@ -24,7 +23,7 @@ function forgetCookies() {
 }
 
 function readPreference(): Choice | "unset" | "unavailable" {
-    if (window.location.hostname !== HOST || process.env.NEXT_PUBLIC_ANALYTICS_APPROVED !== "true") {
+    if (window.location.origin !== `https://${HOST}`) {
         return "unavailable";
     }
     try {
@@ -51,47 +50,38 @@ function subscribePreference(update: () => void) {
 }
 
 export default function AnalyticsConsent({ copy }: { copy: Copy }) {
-    const path = usePathname();
     const choice = useSyncExternalStore<Choice | "unset" | "unavailable">(subscribePreference, readPreference, () => "unavailable");
     const [expanded, setExpanded] = useState<boolean | null>(null);
     const open = expanded ?? choice === "unset";
-    const lastPage = useRef<string | null>(null);
     const settings = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-        if (choice !== "allow" || !path || lastPage.current === path) return;
+        if (choice !== "allow") return;
         const analytics = window as AnalyticsWindow;
-        if (!analytics.gtag) {
-            analytics.dataLayer = [];
-            // The Google tag consumes the arguments object used by its standard dataLayer stub.
-            // eslint-disable-next-line prefer-rest-params
-            analytics.gtag = function () { analytics.dataLayer?.push(arguments); };
-            analytics.gtag("consent", "default", {
-                analytics_storage: "granted",
-                ad_storage: "denied",
-                ad_user_data: "denied",
-                ad_personalization: "denied",
-            });
-            analytics.gtag("js", new Date());
-            analytics.gtag("config", ID, {
-                send_page_view: false,
-                allow_google_signals: false,
-                allow_ad_personalization_signals: false,
-                cookie_domain: HOST,
-                page_location: window.location.origin + path,
-            });
-            const script = document.createElement("script");
-            script.async = true;
-            script.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
-            document.head.append(script);
-        }
-        analytics.gtag("event", "page_view", {
-            send_to: ID,
-            page_location: window.location.origin + path,
-            page_title: document.title,
+        if (analytics.gtag) return;
+        analytics.dataLayer = [];
+        // The Google tag consumes the arguments object used by its standard dataLayer stub.
+        // eslint-disable-next-line prefer-rest-params
+        analytics.gtag = function () { analytics.dataLayer?.push(arguments); };
+        analytics.gtag("consent", "default", {
+            analytics_storage: "granted",
+            ad_storage: "denied",
+            ad_user_data: "denied",
+            ad_personalization: "denied",
         });
-        lastPage.current = path;
-    }, [choice, path]);
+        analytics.gtag("js", new Date());
+        analytics.gtag("config", ID, {
+            // The verified stream tracks browser history changes via Enhanced Measurement.
+            allow_google_signals: false,
+            allow_ad_personalization_signals: false,
+            cookie_domain: HOST,
+            page_location: window.location.origin + window.location.pathname,
+        });
+        const script = document.createElement("script");
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
+        document.head.append(script);
+    }, [choice]);
 
     function save(next: Choice) {
         localStorage.setItem(KEY, next);
