@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
 const HOST = "colorpalettefinder.com";
@@ -23,35 +23,48 @@ function forgetCookies() {
     }
 }
 
+function readPreference(): Choice | "unset" | "unavailable" {
+    if (window.location.hostname !== HOST || process.env.NEXT_PUBLIC_ANALYTICS_APPROVED !== "true") {
+        return "unavailable";
+    }
+    try {
+        const saved = localStorage.getItem(KEY);
+        return saved === "allow" || saved === "deny" ? saved : "unset";
+    } catch {
+        return "unavailable";
+    }
+}
+
+function subscribePreference(update: () => void) {
+    const synchronize = (event: StorageEvent) => {
+        if (event.key === KEY && event.newValue !== "allow") {
+            forgetCookies();
+            window.location.reload();
+        }
+    };
+    window.addEventListener("storage", synchronize);
+    window.addEventListener(KEY, update);
+    return () => {
+        window.removeEventListener("storage", synchronize);
+        window.removeEventListener(KEY, update);
+    };
+}
+
 export default function AnalyticsConsent({ copy }: { copy: Copy }) {
     const path = usePathname();
-    const [available, setAvailable] = useState(false);
-    const [choice, setChoice] = useState<Choice | null>(null);
-    const [open, setOpen] = useState(false);
+    const choice = useSyncExternalStore<Choice | "unset" | "unavailable">(subscribePreference, readPreference, () => "unavailable");
+    const [expanded, setExpanded] = useState<boolean | null>(null);
+    const open = expanded ?? choice === "unset";
     const lastPage = useRef<string | null>(null);
     const settings = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-        if (window.location.hostname !== HOST || process.env.NEXT_PUBLIC_ANALYTICS_APPROVED !== "true") return;
-        const saved = localStorage.getItem(KEY);
-        setAvailable(true);
-        setChoice(saved === "allow" || saved === "deny" ? saved : null);
-        setOpen(saved !== "allow" && saved !== "deny");
-        const synchronize = (event: StorageEvent) => {
-            if (event.key === KEY && event.newValue !== "allow") {
-                forgetCookies();
-                window.location.reload();
-            }
-        };
-        window.addEventListener("storage", synchronize);
-        return () => window.removeEventListener("storage", synchronize);
-    }, []);
-
-    useEffect(() => {
-        if (!available || choice !== "allow" || !path || lastPage.current === path) return;
+        if (choice !== "allow" || !path || lastPage.current === path) return;
         const analytics = window as AnalyticsWindow;
         if (!analytics.gtag) {
             analytics.dataLayer = [];
+            // The Google tag consumes the arguments object used by its standard dataLayer stub.
+            // eslint-disable-next-line prefer-rest-params
             analytics.gtag = function () { analytics.dataLayer?.push(arguments); };
             analytics.gtag("consent", "default", {
                 analytics_storage: "granted",
@@ -78,7 +91,7 @@ export default function AnalyticsConsent({ copy }: { copy: Copy }) {
             page_title: document.title,
         });
         lastPage.current = path;
-    }, [available, choice, path]);
+    }, [choice, path]);
 
     function save(next: Choice) {
         localStorage.setItem(KEY, next);
@@ -87,16 +100,16 @@ export default function AnalyticsConsent({ copy }: { copy: Copy }) {
             window.location.reload();
             return;
         }
-        setChoice(next);
-        setOpen(false);
+        window.dispatchEvent(new Event(KEY));
+        setExpanded(false);
         settings.current?.focus();
     }
 
-    if (!available) return null;
+    if (choice === "unavailable") return null;
     return (
         <aside className="mx-auto max-w-3xl px-4 py-4">
             <button type="button" ref={settings} className="underline" aria-expanded={open}
-                aria-controls="analytics-preferences" onClick={() => setOpen(!open)}>{copy.settings}</button>
+                aria-controls="analytics-preferences" onClick={() => setExpanded(!open)}>{copy.settings}</button>
             <section id="analytics-preferences" hidden={!open} aria-labelledby="analytics-title"
                 className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-lg rounded-xl border bg-white p-5 text-slate-950 shadow-lg">
                 <h2 id="analytics-title" className="font-semibold">{copy.title}</h2>
