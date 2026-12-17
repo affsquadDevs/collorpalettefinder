@@ -10,6 +10,7 @@ import styles from "@/app/page.module.css";
 import {
     getTextColor,
     hexToHsl,
+    hexToRgb,
     hslToHex,
     contrastRatio,
     formatContrastRatio,
@@ -49,13 +50,13 @@ function CopySwatch({ hex }: { hex: string }) {
     );
 }
 
-function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialBg: string }) {
+function ContrastChecker({ base, colors }: { base: string; colors: string[] }) {
     const t = useTranslations("tool");
     const locale = useLocale();
-    const [fg, setFg] = useState(initialFg);
-    const [bg, setBg] = useState(initialBg);
-    const [fgInput, setFgInput] = useState(initialFg.replace("#", ""));
-    const [bgInput, setBgInput] = useState(initialBg.replace("#", ""));
+    const [fg, setFg] = useState(base);
+    const [bg, setBg] = useState("#FFFFFF");
+    const [fgInput, setFgInput] = useState(base.replace("#", ""));
+    const [bgInput, setBgInput] = useState("FFFFFF");
 
     const ratio = useMemo(() => contrastRatio(fg, bg), [fg, bg]);
 
@@ -70,6 +71,7 @@ function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialB
         }
     };
 
+    const candidates = [...new Set([base, ...colors].map(hex => hex.toUpperCase()))];
     const overall =
         ratio >= 7
             ? { label: "AAA", color: "#15803d" }
@@ -105,7 +107,7 @@ function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialB
                             className={styles.contrastInput}
                             value={fgInput.toUpperCase()}
                             onChange={(e) => setColor("fg", e.target.value)}
-                            maxLength={6}
+                            maxLength={7}
                             spellCheck={false}
                             aria-label="Text color hex value"
                         />
@@ -128,7 +130,7 @@ function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialB
                             className={styles.contrastInput}
                             value={bgInput.toUpperCase()}
                             onChange={(e) => setColor("bg", e.target.value)}
-                            maxLength={6}
+                            maxLength={7}
                             spellCheck={false}
                             aria-label="Background color hex value"
                         />
@@ -156,6 +158,46 @@ function ContrastChecker({ initialFg, initialBg }: { initialFg: string; initialB
                     </div>
                 ))}
             </div>
+
+            <section aria-labelledby="compare-title">
+                <h3 id="compare-title" className="font-bold">{t("compareTitle")}</h3>
+                <p className="my-2 text-sm text-gray-700">{t("compareHint", { bg: bg.toUpperCase() })}</p>
+                <ul className="divide-y divide-gray-200">
+                    {candidates.map((hex, index) => {
+                        const { r, g, b } = hexToRgb(hex);
+                        const { h, s, l } = hexToHsl(hex);
+                        const score = contrastRatio(hex, bg);
+                        return (
+                            <li key={hex} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+                                <div>
+                                    <div className="flex items-center gap-2 font-semibold">
+                                        <span className="size-5 rounded border border-black/20" style={{ background: hex }} />
+                                        <code>{hex}</code>
+                                        {index === 0 && t("baseLabel")}
+                                    </div>
+                                    <code className="text-xs text-gray-700">rgb({r}, {g}, {b})<br />hsl({h}°, {s}%, {l}%)</code>
+                                </div>
+                                <span className="font-semibold tabular-nums">
+                                    {formatContrastRatio(score)} {score >= 4.5 ? "✓" : "✕"}
+                                </span>
+                                <div className="flex flex-wrap gap-2">
+                                    {(["fg", "bg"] as const).map(role => {
+                                        const label = t(role === "fg" ? "contrastTextColor" : "contrastBgColor");
+                                        return (
+                                            <button key={role} type="button" aria-label={label + " " + hex}
+                                                aria-pressed={(role === "fg" ? fg : bg).toUpperCase() === hex}
+                                                className="rounded border border-gray-300 px-2 py-2 hover:border-gray-900 aria-pressed:bg-gray-900 aria-pressed:text-white"
+                                                onClick={() => setColor(role, hex)}>
+                                                {label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </section>
 
             {locale === "en" && (
                 <section id="palette-examples" className="mt-5 scroll-mt-24 border-t border-gray-200 pt-4" aria-labelledby="palette-examples-title">
@@ -228,8 +270,9 @@ export default function ToolPage() {
     };
 
     const handleHexInput = (val: string) => {
-        setHexInput(val.replace(/[^0-9a-fA-F]/g, "").slice(0, 6));
-        const full = "#" + val;
+        const clean = val.replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
+        setHexInput(clean);
+        const full = "#" + clean;
         if (/^#[0-9a-fA-F]{6}$/.test(full)) {
             setHex(full);
             setWheelDots(null);
@@ -273,7 +316,7 @@ export default function ToolPage() {
                 <div className={styles.topHexWrap}>
                     <div className={styles.topHexSwatch} style={{ background: hex }} />
                     <span className={styles.hashSign}>#</span>
-                    <input type="text" value={hexInput.toUpperCase()} onChange={(e) => handleHexInput(e.target.value)} className={styles.topHexInput} maxLength={6} spellCheck={false} />
+                    <input type="text" value={hexInput.toUpperCase()} onChange={(e) => handleHexInput(e.target.value)} className={styles.topHexInput} maxLength={7} spellCheck={false} />
                     <input type="color" value={hex} onChange={(e) => { setHex(e.target.value); setHexInput(e.target.value.replace("#", "")); setWheelDots(null); setActiveCurated(null); }} className={styles.topNativePicker} title="Pick color" />
                 </div>
             </header>
@@ -290,7 +333,7 @@ export default function ToolPage() {
                     {dots.map((dot) => <CopySwatch key={dot.hex + dot.label} hex={dot.hex} />)}
                 </div>
 
-                <ContrastChecker initialFg={hex} initialBg="#FFFFFF" />
+                <ContrastChecker base={hex} colors={dots.map(dot => dot.hex)} />
 
                 <section className={styles.allPalettes}>
                     <h2 className={styles.sectionTitle}>{t("allHarmonyTitle")}</h2>
@@ -298,8 +341,8 @@ export default function ToolPage() {
                         {palettes.map((p) => (
                             <div key={p.rule} className={`${styles.paletteCard} ${p.rule === rule && !activeCurated ? styles.paletteCardActive : ""}`} onClick={() => { setRule(p.rule); setWheelDots(null); setActiveCurated(null); }}>
                                 <div className={styles.paletteCardStrip}>
-                                    {p.colors.map((c) => (
-                                        <div key={c.hex} className={styles.paletteCardChip} style={{ background: c.hex }} title={c.hex} onClick={() => {
+                                    {p.colors.map((c, i) => (
+                                        <div key={i} className={styles.paletteCardChip} style={{ background: c.hex }} title={c.hex} onClick={() => {
                                             copyToClipboard(c.hex);
                                         }} />
                                     ))}

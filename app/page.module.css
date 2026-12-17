@@ -310,6 +310,8 @@
 
 .contrastHeader {
     display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     align-items: center;
     justify-content: space-between;
 }
@@ -336,9 +338,7 @@
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 12px;
-    background: currentColor;
-    color: white;
-    opacity: 0.85;
+    border: 1px solid currentColor;
 }
 
 .contrastRow {
